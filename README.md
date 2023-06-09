@@ -189,8 +189,6 @@ Following is how it might be done in perl.
 
 use warnings;
 use strict;
-use Data::Dumper;
-use Try::Tiny;
 
 # this script is a filter
 
@@ -204,16 +202,14 @@ while (<>) {
 	my $line = $_;
 	chomp $line;
 
-	#if ( $line =~ /^\s*$/) { print "$line\n"; next;};
-
+	# bind value line
 	if ( $line =~ /^\s+value=".*"/ ) {
 
 		my ($prefix,$value) = split(/=/,$line);
 
-		#if ($value =~ /^[0-9/\s\:\-]+$/) {
-		# dates only - full time stamps with time zone will not be caught by this
-		#if ($value =~ /^[[:digit:]\s:+\-"\$]$/) {
-		if ($value =~ /^[[:digit:]\s:\/]$/) {
+		# dates only - full timestamps with time zone will not be caught by this
+		# keep the dates intact
+		if ($value =~ /^[[:digit:]\s:\/"]+$/) {
 			print "$line\n";
 			next;
 		} else {
@@ -232,7 +228,6 @@ while (<>) {
 
 	print "$line\n";
 }
-
 ```
 
 #### Results
@@ -246,25 +241,66 @@ cp trace/base-test.trc test.trc; chmod u+w test.trc
 Dates and numerics preserved
 
 ```text
+$  grep -E '^\s+value=' test.trc  |  sort | uniq -c| sort -n
+      1   value="  wrapped to the
+      1   value="wrapped to
+      1   value=1
+      1   value=10
+      1   value=1024
+      1   value=128
+      1   value=256
+      1   value=3
+      1   value=4
+      1   value=4096
+      1   value=5
+      1   value=6
+      1   value=7
+      1   value=8
+      1   value=9
+      4   value=2
+      6   value=0
+     14   value="Redacted"
+     14   value=1227
+   1764   value="2233"
+   2646   value="2230"
+   2646   value="2235"
+   2646   value="2236"
+   2647   value="2231"
+   2647   value="2232"
+   2647   value="2234"
+   5292   value="5/10/2023 0:0:0"
+   6173   value="5/11/2023 0:0:0"
+   6178   value="5/9/2023 0:0:0"
+```
+
+```text
 $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| head
-      1 100007c100007
-      1 100012c100012
-      1 100025c100025
-      1 10002c10002
-      1 100030c100030
-      1 100043c100043
-      1 100048c100048
-      1 100061c100061
-      1 100066c100066
-      1 100079c100079
+      1 172387c172387
+      1 172409c172409
+      1 172431c172431
+      1 172453c172453
+      1 172475c172475
+      1 172497c172497
+      1 172519c172519
+      1 172541c172541
+      1 172563c172563
+      1 172585c172585
 
 $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| tail -30
-      1 99958c99958
-      1 99971c99971
-      1 99976c99976
-      1 9997c9997
-      1 99989c99989
-      1 99994c99994
+      1 172387c172387
+      1 172409c172409
+      1 172431c172431
+      1 172453c172453
+      1 172475c172475
+      1 172497c172497
+      1 172519c172519
+      1 172541c172541
+      1 172563c172563
+      1 172585c172585
+      1 318113c318113
+      1 318137c318137
+      1 318142c318142
+      1 318164c318164
       1 <   value="Block Count Current"
       1 <   value="Block Count Max"
       1 <   value="Block Size"
@@ -277,18 +313,9 @@ $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| tail -30
       1 <   value="Invalidation Count"
       1 <   value="net8://?PR=0"
       3 <   value="FAKEDATA"
-   1764 <   value="2233"
-   2646 <   value="2230"
-   2646 <   value="2235"
-   2646 <   value="2236"
-   2647 <   value="2231"
-   2647 <   value="2232"
-   2647 <   value="2234"
-   5292 <   value="5/10/2023 0:0:0"
-   6173 <   value="5/11/2023 0:0:0"
-   6178 <   value="5/9/2023 0:0:0"
-  35300 ---
-  35300 >   value="Redacted"
+     14 ---
+     14 >   value="Redacted"
+$
 ```
 
 ## Hard Coded SQL Predicates

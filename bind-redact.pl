@@ -2,8 +2,6 @@
 
 use warnings;
 use strict;
-use Data::Dumper;
-use Try::Tiny;
 
 # this script is a filter
 
@@ -17,16 +15,14 @@ while (<>) {
 	my $line = $_;
 	chomp $line;
 
-	#if ( $line =~ /^\s*$/) { print "$line\n"; next;};
-
+	# bind value line
 	if ( $line =~ /^\s+value=".*"/ ) {
 
 		my ($prefix,$value) = split(/=/,$line);
 
-		#if ($value =~ /^[0-9/\s\:\-]+$/) {
-		# dates only - full time stamps with time zone will not be caught by this
-		#if ($value =~ /^[[:digit:]\s:+\-"\$]$/) {
-		if ($value =~ /^[[:digit:]\s:\/]$/) {
+		# dates only - full timestamps with time zone will not be caught by this
+		# keep the dates intact
+		if ($value =~ /^[[:digit:]\s:\/"]+$/) {
 			print "$line\n";
 			next;
 		} else {
