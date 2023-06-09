@@ -8,8 +8,6 @@ use strict;
 die "requires filename\n" unless $ARGV[0];
 die "cannot read filename\n" unless -r $ARGV[0];
 
-my $prevLine='NOOP';
-
 while (<>) {
 
 	my $line = $_;
@@ -30,13 +28,6 @@ while (<>) {
 			print qq{$prefix=$value\n};
 			next;
 		}	
-	}
-
-	if ($prevLine =~ /^\s+value=/) {
-		# prevLine enforced if multiple wrapped lines
-		if ( $line =~ '^\s*.*' ) {
-			next;
-		}
 	}
 
 	print "$line\n";
