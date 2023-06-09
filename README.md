@@ -325,6 +325,10 @@ awk: cmd. line:1: warning: escape sequence `\/' treated as plain `/'
 
 ```
 
+```text
+$   sed -i -f sed-exp.txt test.trc
+```
+
 The hard coded values have been redacted.
 
 ```text
@@ -332,8 +336,6 @@ $  grep 'FROM TEST_TABLE' test.trc
 SELECT H.* FROM TEST_TABLE_1 H WHERE ( H."Col01" = 'REDACTED' OR H."Col01" = (SELECT C."Col01" FROM TEST_TABLE_2 C WHERE C."Col01" = 'REDACTED')) AND H."StartDate" <= 'REDACTED' AND H."EndDate" >= 'REDACTED' AND H."PartDay" = 0 ORDER BY H."Id" DESC
 SELECT H.* FROM TEST_TABLE_1 H WHERE ( H."Col01" = 0 OR H."Col01" = (SELECT C."Col01" FROM TEST_TABLE_2 C WHERE C."Col01" = :p1)) AND H."StartDate" <= :p2 AND H."EndDate" >= :p2 AND H."PartDay" = 0 ORDER BY H."Id" DESC
 ```
-
-
 
 
 
