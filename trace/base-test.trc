@@ -25,7 +25,7 @@ Unix process pid: 7948, image: oracle@ora192rac02.jks.com
 
 =====================
 PARSING IN CURSOR #240671164597736 len=212 dep=0 uid=108 oct=3 lid=108 tim=2001604935262 hv=66432615 ad='73c2e240' sqlid='9whtn601zbbm7'
-SELECT H.* FROM TEST_TABLE_1 H WHERE ( H."Col01" = '0' OR H."Col01" = (SELECT C."Col01" FROM TEST_TABLE_2 C WHERE C."Col01" = 'HARD-CODE-01')) AND H."StartDate" <= 'HARD-CODE-02' AND H."EndDate" >= 'HARD-CODE-03' AND H."PartDay" = 0 ORDER BY H."Id" DESC
+SELECT H.* FROM TEST_TABLE_1 H WHERE ( H."Col01" = '0' OR H."Col01" = (SELECT C."Col01" FROM TEST_TABLE_2 C WHERE C."Col01" = 'HARD-CODE-01')) AND H."StartDate" <= 'HARD-CODE,02 ' AND H."EndDate" >= '	HARD.CODE-03' AND H."PartDay" = 0 ORDER BY H."Id" DESC
 END OF STMT
 PARSE #240671164597736:c=32,e=32,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=677573409,tim=2001604935262
 WAIT #240671164597736: nam='PGA memory operation' ela= 24 p1=65536 p2=1 p3=0 obj#=-1 tim=2001604935332
