@@ -287,20 +287,19 @@ $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| head
       1 172585c172585
 
 $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| tail -30
-      1 172387c172387
-      1 172409c172409
-      1 172431c172431
-      1 172453c172453
-      1 172475c172475
       1 172497c172497
       1 172519c172519
       1 172541c172541
       1 172563c172563
       1 172585c172585
+      1 296,297c296,297
       1 318113c318113
       1 318137c318137
       1 318142c318142
       1 318164c318164
+      1 418,419c418,419
+      1 <    next line - has    tabs and spaces "
+      1 <   value="  wrapped to the
       1 <   value="Block Count Current"
       1 <   value="Block Count Max"
       1 <   value="Block Size"
@@ -312,9 +311,12 @@ $  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| tail -30
       1 <   value="Hash Bucket Count"
       1 <   value="Invalidation Count"
       1 <   value="net8://?PR=0"
+      1 <   value="wrapped to
+      1 < the next line"
+      2 > #WRAP REDACTED
       3 <   value="FAKEDATA"
-     14 ---
-     14 >   value="Redacted"
+     16 ---
+     16 >   value="Redacted"
 $
 ```
 

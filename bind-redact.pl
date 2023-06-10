@@ -8,14 +8,17 @@ use strict;
 die "requires filename\n" unless $ARGV[0];
 die "cannot read filename\n" unless -r $ARGV[0];
 
+my $prevLine='NOOP';
+
 while (<>) {
 
 	my $line = $_;
 	chomp $line;
-
+	
 	# bind value line
 	if ( $line =~ /^\s+value=".*"/ ) {
 
+		$prevLine=$line;
 		my ($prefix,$value) = split(/=/,$line);
 
 		# dates only - full timestamps with time zone will not be caught by this
@@ -30,7 +33,17 @@ while (<>) {
 		}	
 	}
 
+	# catch wrapped lines
+	if ($prevLine =~ /^\s+value=".*["]*/ ) {
+		unless ( $line =~ / +Bind#[0-9]+/ ) {
+			#warn "redacting wrapped line\n";
+			print "#WRAP REDACTED\n";
+			next;
+		}
+	}
+
 	print "$line\n";
+	$prevLine=$line;
 }
 
 
