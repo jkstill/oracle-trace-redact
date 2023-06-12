@@ -1,3 +1,4 @@
+
 Trace file /u01/app/oracle/diag/rdbms/cdb/cdb2/trace/cdb2_ora_7948_SQL-NO-RC-OPCOUNT-20230505152329.trc
 Oracle Database 19c Enterprise Edition Release 19.0.0.0.0 - Production
 Version 19.12.0.0.0
@@ -384,7 +385,7 @@ BINDS #140671164597736:
   oacdty=01 mxl=128(48) mxlc=00 mal=00 scl=00 pre=00
   oacflg=05 fl2=1000000 frm=01 csi=873 siz=0 off=32
   kxsbbbfp=7ff08ecb4900  bln=128  avl=15  flg=01
-  value="5/10/2023 0:0:0"
+  value="11-JUN-23 12.00.33.425616 PM -07:00"
  Bind#2
   No oacdef for this bind.
 EXEC #140671164597736:c=77,e=77,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=677573409,tim=2001604972911
@@ -1339,7 +1340,7 @@ BINDS #140671164597736:
   oacdty=01 mxl=128(48) mxlc=00 mal=00 scl=00 pre=00
   oacflg=05 fl2=1000000 frm=01 csi=873 siz=0 off=32
   kxsbbbfp=7ff08ec46ed8  bln=128  avl=15  flg=01
-  value="5/11/2023 0:0:0"
+  value="11-JUN-23 09.15.33.425616 AM +10:00"
  Bind#2
   No oacdef for this bind.
 EXEC #140671164597736:c=73,e=73,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=677573409,tim=2001605071295
@@ -1411,7 +1412,7 @@ BINDS #140671164597736:
   oacdty=01 mxl=128(48) mxlc=00 mal=00 scl=00 pre=00
   oacflg=05 fl2=1000000 frm=01 csi=873 siz=0 off=32
   kxsbbbfp=7ff08ec46ed8  bln=128  avl=15  flg=01
-  value="5/10/2023 0:0:0"
+  value="11-JUN-23 12.00.33.425616 PM -07:00"
  Bind#2
   No oacdef for this bind.
 EXEC #140671164597736:c=87,e=87,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=677573409,tim=2001605079242
@@ -1501,7 +1502,7 @@ BINDS #140671164597736:
   oacdty=01 mxl=128(48) mxlc=00 mal=00 scl=00 pre=00
   oacflg=05 fl2=1000000 frm=01 csi=873 siz=0 off=32
   kxsbbbfp=7ff08ecb4900  bln=128  avl=14  flg=01
-  value="5/9/2023 0:0:0"
+  value="11-JUN-23 09.15.33.425616 AM +10:00"
  Bind#2
   No oacdef for this bind.
 EXEC #140671164597736:c=87,e=87,p=0,cr=0,cu=0,mis=0,r=0,dep=0,og=1,plh=677573409,tim=2001605088472

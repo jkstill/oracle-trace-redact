@@ -9,7 +9,7 @@ Get a copy of the tracefile
 
 Check values of $preserveDates and $preserveNumerics in ./bind-redact-02.pl
 
-Run ./bind-redact-02.pl
+Run ./bind-redact.pl
 
 Get uniq list of remaining binds
 
@@ -17,6 +17,51 @@ Get uniq list of remaining binds
 cp trace/base-test.trc test.trc; chmod u+w test.trc
 ./bind-redact-02.pl test.trc
 grep -E '^\s+value=' test.trc | sort | uniq -c | sort -n
+```
+
+Or, use this to group by obfuscated bind values:
+
+```text
+grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
+```
+
+### Example of Date, Timestamp and Integer bind values obfustated
+
+```text
+$ cp trace/base-test.trc test.trc; chmod u+w test.trc
+
+$ ./bind-redact-02.pl test.trc
+
+$  grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
+     16   value="Redacted"
+   2646   value=Numeric-0000
+      2   value=Timestamp-0000
+   6177   value=Date-0000
+   2647   value=Numeric-0001
+      2   value=Timestamp-0001
+   6172   value=Date-0001
+   2647   value=Numeric-0002
+   5290   value=Date-0002
+   2647   value=Numeric-0003
+   2646   value=Numeric-0004
+   2646   value=Numeric-0005
+   1764   value=Numeric-0006
+      1   value=Numeric-0007
+     14   value=Numeric-0008
+      1   value=Numeric-0009
+      1   value=Numeric-0010
+      4   value=Numeric-0011
+      1   value=Numeric-0012
+      1   value=Numeric-0013
+      1   value=Numeric-0014
+      1   value=Numeric-0015
+      6   value=Numeric-0016
+      1   value=Numeric-0017
+      1   value=Numeric-0018
+      1   value=Numeric-0019
+      1   value=Numeric-0020
+      1   value=Numeric-0021
+      1   value=Numeric-0022
 ```
 
 
