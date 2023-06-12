@@ -15,7 +15,7 @@ Get uniq list of remaining binds
 
 ```text
 cp trace/base-test.trc test.trc; chmod u+w test.trc
-./bind-redact-02.pl test.trc
+/bind-redact.pl --tracefile test.trc --preserve-numeric --obfuscate-redactions --preserve-dates --backup-extension '.save'
 grep -E '^\s+value=' test.trc | sort | uniq -c | sort -n
 ```
 
@@ -30,7 +30,7 @@ grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
 ```text
 $ cp trace/base-test.trc test.trc; chmod u+w test.trc
 
-$ ./bind-redact-02.pl test.trc
+$ ./bind-redact-02.pl --tracefile test.trc --preserve-numeric --obfuscate-redactions --preserve-dates --backup-extension '.save'
 
 $  grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
      16   value="Redacted"
@@ -247,140 +247,127 @@ Following is how it might be done in perl.
 
 #### bind-redact.pl
 
-```perl
-#!/opt/perlbrew/perl5/perlbrew/perls/perl-5.24.0/bin/perl -i
+help:
 
-use warnings;
-use strict;
+```text
 
-# this script is a filter
+bind-redact.pl
 
-die "requires filename\n" unless $ARGV[0];
-die "cannot read filename\n" unless -r $ARGV[0];
+usage: bind-redact.pl - Redact or obfuscate bind values in Oracle 10046 trace files
 
-my $prevLine='NOOP';
+   bind-redact.pl filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
 
-while (<>) {
+	The file name MUST be the first argument.
 
-	my $line = $_;
-	chomp $line;
+	Note: the source file will be over-written
 
-	# bind value line
-	if ( $line =~ /^\s+value=".*"/ ) {
+	The default action is to redact all bind variable values
 
-		my ($prefix,$value) = split(/=/,$line);
+   --tracefile               The 10046 trace file
 
-		# dates only - full timestamps with time zone will not be caught by this
-		# keep the dates intact
-		if ($value =~ /^[[:digit:]\s:\/"]+$/) {
-			print "$line\n";
-			next;
-		} else {
-			$value='"Redacted"';
-			print qq{$prefix=$value\n};
-			next;
-		}	
-	}
+   --backup-extension        The extension for the backup file - by default no backup is made
 
-	if ($prevLine =~ /^\s+value=/) {
-		# prevLine enforced if multiple wrapped lines
-		if ( $line =~ '^\s*.*' ) {
-			next;
-		}
-	}
+   --preserve-numerics       preserve integer bind values. these are often internal values, not personal data
+                             be careful of things such as SSN, phone#, etc.
+                             future: recognize common exceptions such as SSN
+ 
+   --preserve-dates          preserve dates and timestamps
 
-	print "$line\n";
-}
+   --obfuscate-redactions    for dates, timestamps and numeric values that are not being preserved, replace
+                             them with numbered place holders
+                             Ex.  '2023-02-01' becomes 'Date-00000', '2023-06-10' becomes 'Date-00002', etc.
+                             These can still be valuable for analysis when grouping on bind values is desired
+                             Otherwise the value will simply be 'Redacted'
+
+examples here:
+
+   bind-redact.pl --tracefile DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
 ```
+
 
 #### Results
 
-```text
-cp trace/base-test.trc test.trc; chmod u+w test.trc
 
-./bind-redact.pl  test.trc
+Dates and Integers Obfuscated
+
+```text
+$  cp trace/base-test.trc test.trc; chmod u+w test.trc
+
+$  ./bind-redact.pl --tracefile test.trc --obfuscate-redactions --backup-extension '.save'
+test.trc
+Backup file is test.trc.save
+
+$  grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
+     16   value="Redacted"
+   2646   value=Numeric-00000
+      2   value=Timestamp-00000
+   6177   value=Date-00000
+   2647   value=Numeric-00001
+      2   value=Timestamp-00001
+   6172   value=Date-00001
+   2647   value=Numeric-00002
+   5290   value=Date-00002
+   2647   value=Numeric-00003
+   2646   value=Numeric-00004
+   2646   value=Numeric-00005
+   1764   value=Numeric-00006
+      1   value=Numeric-00007
+     14   value=Numeric-00008
+      1   value=Numeric-00009
+      1   value=Numeric-00010
+      4   value=Numeric-00011
+      1   value=Numeric-00012
+      1   value=Numeric-00013
+      1   value=Numeric-00014
+      1   value=Numeric-00015
+      6   value=Numeric-00016
+      1   value=Numeric-00017
+      1   value=Numeric-00018
+      1   value=Numeric-00019
+      1   value=Numeric-00020
+      1   value=Numeric-00021
+      1   value=Numeric-00022
 ```
 
-Dates and numerics preserved
+Only Dates Preserved, Integers Obfuscated
 
 ```text
-$  grep -E '^\s+value=' test.trc  |  sort | uniq -c| sort -n
-      1   value="  wrapped to the
-      1   value="wrapped to
-      1   value=1
-      1   value=10
-      1   value=1024
-      1   value=128
-      1   value=256
-      1   value=3
-      1   value=4
-      1   value=4096
-      1   value=5
-      1   value=6
-      1   value=7
-      1   value=8
-      1   value=9
-      4   value=2
-      6   value=0
-     14   value="Redacted"
-     14   value=1227
-   1764   value="2233"
-   2646   value="2230"
-   2646   value="2235"
-   2646   value="2236"
-   2647   value="2231"
-   2647   value="2232"
-   2647   value="2234"
-   5292   value="5/10/2023 0:0:0"
-   6173   value="5/11/2023 0:0:0"
-   6178   value="5/9/2023 0:0:0"
-```
-
-```text
-$  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| head
-      1 172387c172387
-      1 172409c172409
-      1 172431c172431
-      1 172453c172453
-      1 172475c172475
-      1 172497c172497
-      1 172519c172519
-      1 172541c172541
-      1 172563c172563
-      1 172585c172585
-
-$  diff trace/base-test.trc test.trc | sort | uniq -c | sort -n| tail -30
-      1 172497c172497
-      1 172519c172519
-      1 172541c172541
-      1 172563c172563
-      1 172585c172585
-      1 296,297c296,297
-      1 318113c318113
-      1 318137c318137
-      1 318142c318142
-      1 318164c318164
-      1 418,419c418,419
-      1 <    next line - has    tabs and spaces "
-      1 <   value="  wrapped to the
-      1 <   value="Block Count Current"
-      1 <   value="Block Count Max"
-      1 <   value="Block Size"
-      1 <   value="Create Count Failure"
-      1 <   value="Create Count Success"
-      1 <   value="Delete Count Invalid"
-      1 <   value="Delete Count Valid"
-      1 <   value="Find Count"
-      1 <   value="Hash Bucket Count"
-      1 <   value="Invalidation Count"
-      1 <   value="net8://?PR=0"
-      1 <   value="wrapped to
-      1 < the next line"
-      2 > #WRAP REDACTED
-      3 <   value="FAKEDATA"
-     16 ---
-     16 >   value="Redacted"
-$
+$  cp trace/base-test.trc test.trc; chmod u+w test.trc
+(oci) jkstill@poirot  ~/oracle/trace-redact $
+$  ./bind-redact.pl --tracefile test.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
+test.trc
+Backup file is test.trc.save
+(oci) jkstill@poirot  ~/oracle/trace-redact $
+$  grep -E '^\s+value=' test.trc | sort | uniq -c | sort -t- -k2 -n
+     16   value="Redacted"
+   2646   value=Numeric-00000
+      2   value="11-JUN-23 09.15.33.425616 AM +10:00"
+      2   value="11-JUN-23 12.00.33.425616 PM -07:00"
+   5290   value="5/10/2023 0:0:0"
+   6172   value="5/11/2023 0:0:0"
+   6177   value="5/9/2023 0:0:0"
+   2647   value=Numeric-00001
+   2647   value=Numeric-00002
+   2647   value=Numeric-00003
+   2646   value=Numeric-00004
+   2646   value=Numeric-00005
+   1764   value=Numeric-00006
+      1   value=Numeric-00007
+     14   value=Numeric-00008
+      1   value=Numeric-00009
+      1   value=Numeric-00010
+      4   value=Numeric-00011
+      1   value=Numeric-00012
+      1   value=Numeric-00013
+      1   value=Numeric-00014
+      1   value=Numeric-00015
+      6   value=Numeric-00016
+      1   value=Numeric-00017
+      1   value=Numeric-00018
+      1   value=Numeric-00019
+      1   value=Numeric-00020
+      1   value=Numeric-00021
+      1   value=Numeric-00022
 ```
 
 ## Hard Coded SQL Predicates

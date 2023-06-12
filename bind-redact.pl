@@ -1,10 +1,10 @@
 #!/usr/bin/env perl
-##!/opt/perlbrew/perl5/perlbrew/perls/perl-5.24.0/bin/perl -i
 
 use warnings;
 use strict;
-use Data::Dumper;
+#use Data::Dumper;
 use Getopt::Long;
+use IO::File;
 
 =head1 Test
 
@@ -17,8 +17,6 @@ use Getopt::Long;
 
 =cut
 
-
-
 # set to 0 to redact dates
 my $preserveDates=0; 
 
@@ -30,21 +28,22 @@ my $preserveNumerics=0;
 my $useObfuscatedRedactions=0;
 my $quoted=0;
 my $help=0;
+my $traceFile;
+my $userBkupExtension='';
+my $bkupExtension='.orig';
 
 # this script is a filter
 # the first argument MUST be the filename
 #
-my $file=pop(@ARGV);
+#my $file=pop(@ARGV);
 
-print $file . "\n";
-
-die "requires filename\n" unless defined($file);
-die "cannot read filename\n" unless -r $file;
 
 
 # must use --file and emulate the '-i' functionality manually if GetOptions is to be used.
 
 GetOptions (
+	"tracefile=s"	=> \$traceFile,
+	"backup-extension=s" => \$userBkupExtension,
 	"preserve-numerics!" => \$preserveNumerics,
 	"preserve-dates!" => \$preserveDates,
 	"obfuscate-redactions!" => \$useObfuscatedRedactions,
@@ -52,6 +51,33 @@ GetOptions (
 ) or die usage(1);
 
 usage() if $help;
+
+
+die "requires filename\n" unless defined($traceFile);
+die "cannot read filename\n" unless -r $traceFile;
+die "cannot write filename\n" unless -w $traceFile;
+
+print $traceFile . "\n";
+
+# setup the trace file to be like using -i
+
+# determine the extension to use, and whether the backup should be kept
+# default is to not keep backup
+$bkupExtension = $userBkupExtension ? $userBkupExtension : $bkupExtension;
+my $keepBackup = $userBkupExtension ? 1 : 0;
+my $tempFile=$traceFile.$bkupExtension;
+
+#print "u: $userBkupExtension\n";
+#print "b: $bkupExtension\n";
+#print "$tempFile\n";
+#exit;
+
+my $srcFH = IO::File->new();
+my $dstFH = IO::File->new();
+
+$srcFH->open($traceFile,'<');
+$dstFH->open($tempFile,'>');
+
 
 # bind values will not be altered for numerics, or dates/timestamps 
 # when preserve-numerics or preserve-dates is set, even if obfuscate-redactions is used
@@ -75,9 +101,8 @@ sub isTimestamp($$);
 sub getObfuscatedRedaction($$);
 
 # this will not work with <STDIN> because of perl -i - it is NOT STDIN
-while (<>) {
+while (my $line = <$srcFH>) {
 
-	my $line = $_;
 	chomp $line;
 	
 	# bind value line
@@ -89,26 +114,30 @@ while (<>) {
 
 		if ( isTimestamp($value,\$quoted)) {
 			if ($preserveDates) {
-				print "$line\n";
+				#print "$line\n";
+				$dstFH->write("$line\n");
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('timestamp',$value);
 				} else {
 					$value='"Timestamp Redacted"';
 				}
-				print qq{$prefix=$value\n};
+				#print qq{$prefix=$value\n};
+				$dstFH->write( qq{$prefix=$value\n});
 			}
 			next;
 		} elsif ( isDate($value,\$quoted) ) {
 			if ($preserveDates) {
-				print "$line\n";
+				#print "$line\n";
+				$dstFH->write("$line\n");
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('date',$value);
 				} else {
 					$value='"Date Redacted"';
 				}
-				print qq{$prefix=$value\n};
+				#print qq{$prefix=$value\n};
+				$dstFH->write(qq{$prefix=$value\n});
 			}
 			next;
 		# timestamps
@@ -124,7 +153,8 @@ while (<>) {
 		) {
 			#warn "numeric: $value\n";
 			if ($preserveNumerics) {
-				print "$line\n";
+				#print "$line\n";
+				$dstFH->write("$line\n");
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('numeric',$value);
@@ -132,12 +162,14 @@ while (<>) {
 					$value='"Numeric Redacted"';
 				}
 				#warn "$value : $line\n";
-				print qq{$prefix=$value\n};
+				#print qq{$prefix=$value\n};
+				$dstFH->write(qq{$prefix=$value\n});
 				next;
 			}
 		} else {
 			$value='"Redacted"';
-			print qq{$prefix=$value\n};
+			#print qq{$prefix=$value\n};
+			$dstFH->write(qq{$prefix=$value\n});
 			next;
 		}	
 	}
@@ -146,13 +178,30 @@ while (<>) {
 	if ($prevLine =~ /^\s+value=".*["]*/ ) {
 		unless ( $line =~ / +Bind#[0-9]+/ ) {
 			#warn "redacting wrapped line\n";
-			print "#WRAP REDACTED\n";
+			#print "#WRAP REDACTED\n";
+			$dstFH->write("#WRAP REDACTED\n");
 			next;
 		}
 	}
 
-	print "$line\n";
+	#print "$line\n";
+	$dstFH->write("$line\n");
 	$prevLine=$line;
+}
+
+close $srcFH;
+close $srcFH;
+
+my $tmpName = $traceFile . '.' . $$;
+if ($keepBackup) {
+	unless (rename $traceFile, $tmpName) {die "failed renaming $traceFile to $tmpName\n";};
+	unless (rename $tempFile, $traceFile) {die "failed renaming $tempFile to $traceFile\n";};
+	unless (rename $tmpName, $tempFile ) {die "failed renaming $traceFile to $tempFile\n";};
+	print "Backup file is $tempFile\n";
+} else {
+	unless (rename $traceFile, $tmpName) {die "failed renaming $traceFile to $tmpName\n";};
+	unless (rename $tempFile, $traceFile) {die "failed renaming $tempFile to $traceFile\n";};
+	unless (unlink $tmpName) {die "failed removing $tmpName\n";};
 }
 
 
@@ -257,6 +306,10 @@ usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
 
 	The default action is to redact all bind variable values
 
+   --tracefile               The 10046 trace file
+
+   --backup-extension        The extension for the backup file - by default no backup is made
+
    --preserve-numerics       preserve integer bind values. these are often internal values, not personal data
                              be careful of things such as SSN, phone#, etc.
                              future: recognize common exceptions such as SSN
@@ -271,7 +324,7 @@ usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
 
 examples here:
 
-   $basename DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions
+   $basename --tracefile DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
 
 };
 
