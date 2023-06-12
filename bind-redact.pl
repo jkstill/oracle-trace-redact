@@ -1,8 +1,10 @@
-#!/opt/perlbrew/perl5/perlbrew/perls/perl-5.24.0/bin/perl -i
+#!/usr/bin/env perl
+##!/opt/perlbrew/perl5/perlbrew/perls/perl-5.24.0/bin/perl -i
 
 use warnings;
 use strict;
 use Data::Dumper;
+use Getopt::Long;
 
 =head1 Test
 
@@ -15,6 +17,8 @@ use Data::Dumper;
 
 =cut
 
+
+
 # set to 0 to redact dates
 my $preserveDates=0; 
 
@@ -23,18 +27,39 @@ my $preserveDates=0;
 # primary key values, record number, etc
 # be careful that there are no values such as SSN, Phone#, etc.
 my $preserveNumerics=0; 
-
+my $useObfuscatedRedactions=0;
 my $quoted=0;
+my $help=0;
 
 # this script is a filter
+# the first argument MUST be the filename
+#
+my $file=pop(@ARGV);
 
-die "requires filename\n" unless $ARGV[0];
-die "cannot read filename\n" unless -r $ARGV[0];
+print $file . "\n";
+
+die "requires filename\n" unless defined($file);
+die "cannot read filename\n" unless -r $file;
+
+
+# must use --file and emulate the '-i' functionality manually if GetOptions is to be used.
+
+GetOptions (
+	"preserve-numerics!" => \$preserveNumerics,
+	"preserve-dates!" => \$preserveDates,
+	"obfuscate-redactions!" => \$useObfuscatedRedactions,
+	"h|help!" => \$help,
+) or die usage(1);
+
+usage() if $help;
+
+# bind values will not be altered for numerics, or dates/timestamps 
+# when preserve-numerics or preserve-dates is set, even if obfuscate-redactions is used
+# the use of obfuscate-redactions will affect only the items not indicated for preservation
 
 my $prevLine='NOOP';
 
 my $counterPrecision=5; # number of digits on displayed bind value counters
-my $useObfuscatedRedactions=1;
 my %obfuscatedNumerics=();
 my %obfuscatedDates=();
 my %obfuscatedTimestamps=();
@@ -212,6 +237,45 @@ sub getObfuscatedRedaction($$) {
 
 
 	return sprintf('%s', $prefix . '-' . $counter);
+}
+
+sub usage {
+
+   my $exitVal = shift;
+   use File::Basename;
+   my $basename = basename($0);
+   print qq{
+$basename
+
+usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
+
+   $basename filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
+
+	The file name MUST be the first argument.
+
+	Note: the source file will be over-written
+
+	The default action is to redact all bind variable values
+
+   --preserve-numerics       preserve integer bind values. these are often internal values, not personal data
+                             be careful of things such as SSN, phone#, etc.
+                             future: recognize common exceptions such as SSN
+ 
+   --preserve-dates          preserve dates and timestamps
+
+   --obfuscate-redactions    for dates, timestamps and numeric values that are not being preserved, replace
+                             them with numbered place holders
+                             Ex.  '2023-02-01' becomes 'Date-00000', '2023-06-10' becomes 'Date-00002', etc.
+                             These can still be valuable for analysis when grouping on bind values is desired
+                             Otherwise the value will simply be 'Redacted'
+
+examples here:
+
+   $basename DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions
+
+};
+
+   exit eval { defined($exitVal) ? $exitVal : 0 };
 }
 
 
