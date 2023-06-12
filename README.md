@@ -2,6 +2,24 @@
 Tracefile Redact
 ================
 
+
+## TLDR
+
+Get a copy of the tracefile
+
+Check values of $preserveDates and $preserveNumerics in ./bind-redact-02.pl
+
+Run ./bind-redact-02.pl
+
+Get uniq list of remaining binds
+
+```text
+cp trace/base-test.trc test.trc; chmod u+w test.trc
+./bind-redact-02.pl test.trc
+grep -E '^\s+value=' test.trc | sort | uniq -c | sort -n
+```
+
+
 ## Bind Variable Values
 
 If a tracefile has bind variable values in it, they may contain sensitive data.
