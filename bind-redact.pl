@@ -76,6 +76,8 @@ $dstFH->open($tempFile,'>');
 # the use of obfuscate-redactions will affect only the items not indicated for preservation
 
 my $prevLine='NOOP';
+my $SQLBlock=0;
+my $SQL='';
 
 my $counterPrecision=5; # number of digits on displayed bind value counters
 my %obfuscatedNumerics=();
@@ -91,23 +93,67 @@ my %obfuscatedCounters = (
 sub isDate($$);
 sub isTimestamp($$);
 sub getObfuscatedRedaction($$);
+sub redactSQL($);
 
-# this will not work with <STDIN> because of perl -i - it is NOT STDIN
 while (my $line = <$srcFH>) {
 
-	chomp $line;
+	if ($line =~ /modified by bind-redact.pl/ ) {
+		die "file previously modified by bind-redact.pl - abort\n";
+	}
+
+	if ($. == 1) {
+		$dstFH->write("*** modified by bind-redact.pl\n");
+	}
+
+	if ( $line =~ /^?(BINDS|CLOSE|EXEC|FETCH|PARSE|STAT|WAIT)/) {
+		$dstFH->write($line);
+		next;
+	}
+
+	#chomp $line;
 	
+	#=cut
+
+	# the line after PARSING is SQL or PL/SQL
+	# end of SQL marked by 'END OF STMT'
+	if ($line =~/^PARSING IN CURSOR/ or $SQLBlock) {
+
+		if ($line =~/^PARSING IN CURSOR/) {
+			#print "LINE: $line\n";
+			$dstFH->write($line);
+			$SQL='';
+			$SQLBlock=1;
+			next;
+		}
+	
+		#print "PARSING:\n";
+		if ($line =~ /^END OF STMT/) {
+				$SQLBlock=0;
+				#print "SQL: $SQL\n";
+				my $redactedSQL = redactSQL($SQL);
+				#print "SQL: $redactedSQL\n";
+				$dstFH->write("$redactedSQL\n");
+				$dstFH->write($line);
+			} else {
+				#$SQLBlock=1;
+				$SQL .=  $line;
+			}
+
+		next;
+	}
+
+	#=cut
+
 	# bind value line
 	if ( $line =~ /^\s+value=["]{0,1}.*["]{0,1}$/ ) {
 
 		$prevLine=$line;
 		my ($prefix,$value) = split(/=/,$line);
 
-
 		if ( isTimestamp($value,\$quoted)) {
 			if ($preserveDates) {
 				#print "$line\n";
-				$dstFH->write("$line\n");
+				$dstFH->write($line);
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('timestamp',$value);
@@ -121,7 +167,7 @@ while (my $line = <$srcFH>) {
 		} elsif ( isDate($value,\$quoted) ) {
 			if ($preserveDates) {
 				#print "$line\n";
-				$dstFH->write("$line\n");
+				$dstFH->write($line);
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('date',$value);
@@ -135,7 +181,6 @@ while (my $line = <$srcFH>) {
 		# timestamps
 
 		# integer numeric values
-		#} elsif ($value =~ /^[[:digit:]"]+$/) {
 		} elsif (
 			$value =~ /^["]{0,1}[[:digit:]]+["]{0,1}$/
 				or
@@ -146,7 +191,7 @@ while (my $line = <$srcFH>) {
 			#warn "numeric: $value\n";
 			if ($preserveNumerics) {
 				#print "$line\n";
-				$dstFH->write("$line\n");
+				$dstFH->write($line);
 			} else {
 				if ($useObfuscatedRedactions) {
 					$value=getObfuscatedRedaction('numeric',$value);
@@ -177,7 +222,7 @@ while (my $line = <$srcFH>) {
 	}
 
 	#print "$line\n";
-	$dstFH->write("$line\n");
+	$dstFH->write($line);
 	$prevLine=$line;
 }
 
@@ -194,6 +239,22 @@ if ($keepBackup) {
 	unless (rename $traceFile, $tmpName) {die "failed renaming $traceFile to $tmpName\n";};
 	unless (rename $tempFile, $traceFile) {die "failed renaming $tempFile to $traceFile\n";};
 	unless (unlink $tmpName) {die "failed removing $tmpName\n";};
+}
+
+######################################################
+## End of Main
+######################################################
+
+
+sub redactSQL($) {
+	my ($SQL) =  @_;
+	print "redactSQL: $SQL - EOS\n";
+
+	print "Checking SQL\n";
+	while ($SQL =~ /'[.]+'/) {
+		print "\tmatch: $1\n";
+	}
+	return $SQL;
 }
 
 
