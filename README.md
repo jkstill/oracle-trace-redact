@@ -247,21 +247,22 @@ Following is how it might be done in perl.
 
 #### bind-redact.pl
 
+The Perl script `bind-redact.pl` incorporates these ideas in to an easy to use format.
+
+Note: Hard coded SQL Predicates are not yet included.
+
 help:
 
 ```text
-
 bind-redact.pl
 
 usage: bind-redact.pl - Redact or obfuscate bind values in Oracle 10046 trace files
 
    bind-redact.pl filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
 
-	The file name MUST be the first argument.
-
-	Note: the source file will be over-written
-
-	The default action is to redact all bind variable values
+   Defaults: 
+   The source file will be over-written
+   All bind variable values will be redacted
 
    --tracefile               The 10046 trace file
 
@@ -282,6 +283,7 @@ usage: bind-redact.pl - Redact or obfuscate bind values in Oracle 10046 trace fi
 examples here:
 
    bind-redact.pl --tracefile DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
+
 ```
 
 

@@ -32,14 +32,6 @@ my $traceFile;
 my $userBkupExtension='';
 my $bkupExtension='.orig';
 
-# this script is a filter
-# the first argument MUST be the filename
-#
-#my $file=pop(@ARGV);
-
-
-
-# must use --file and emulate the '-i' functionality manually if GetOptions is to be used.
 
 GetOptions (
 	"tracefile=s"	=> \$traceFile,
@@ -300,11 +292,9 @@ usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
 
    $basename filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
 
-	The file name MUST be the first argument.
-
-	Note: the source file will be over-written
-
-	The default action is to redact all bind variable values
+   Defaults: 
+   The source file will be over-written
+   All bind variable values will be redacted
 
    --tracefile               The 10046 trace file
 
