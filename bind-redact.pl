@@ -258,11 +258,12 @@ sub redactSQL($$) {
 	my $redactedSQL = $SQL;
 	my ($watchdog,$watchdogThreshold) = (0,10000);
 
-	if ($SQL =~ /('[[:alnum:]_\.\,	 -]+')/ms) { # tb + space
-		#print "\t initial match: $1\n";
-		# change all tabs to 8 spaces - strictly for comparing input to output in vi
+	my $metaChars='\.\,\t\s\?\^\!';
 
-		while ($SQL =~ /('[[:alnum:]_\.\,	 -]+')/gm) {
+	if ($SQL =~ /('[[:alnum:]_${metaChars}-]+')/ms) { # tb + space
+		#warn "\t initial match: $1\n";
+		
+		while ($SQL =~ /('[[:alnum:]_${metaChars}-]+')/gm) {
 
 			#warn "\tmatch: $1\n" if $1;
 			#warn "\tWord is $1, ends at position ", pos $SQL, "\n";	
@@ -272,11 +273,11 @@ sub redactSQL($$) {
 			};
 
 			if ($@) {
-				die "redactSQL() error - SQL: $redactedSQL\n";
+				die "\nredactSQL()  error\n$@\nSQL: $redactedSQL\n";
 			}
 
 			# in case of endless loop
-			die "watchdog threshold $watchdog\n" if ++$watchdog >= $watchdogThreshold;
+			die "\nredactSQL() - watchdog threshold $watchdog\n" if ++$watchdog >= $watchdogThreshold;
 		}
 	}
 	return $redactedSQL;

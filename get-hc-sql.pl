@@ -54,11 +54,12 @@ sub redactSQL {
 	my $redactedSQL = $SQL;
 	my ($watchdog,$watchdogThreshold) = (0,10000);
 
-	if ($SQL =~ /('[[:alnum:]_\.\,  -]+')/ms) {
-		#print "\t initial match: $1\n";
-		while ($SQL =~ /('[[:alnum:]_\.\,	 -]+')/gm) {
+	if ($SQL =~ /('[[:alnum:]_\.\,\t\s-]+')/ms) {
+		#warn "\t initial match: $1\n";
+
+		while ($SQL =~ /('[[:alnum:]_\.\,\t\s-]+')/gm) {
 	
-			#print "\tmatch: $1\n" if $1;
+			#warn "\tmatch: $1\n" if $1;
 			print "\tWord is $1, ends at position ", pos $SQL, "\n";	
 			eval {
 				substr($redactedSQL,(pos $SQL) - length($1),length($1)) = q{'} . substr('Redacted' x 100, 0, length($1)-2) . q{'};

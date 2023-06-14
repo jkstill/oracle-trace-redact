@@ -254,11 +254,13 @@ Note: Hard coded SQL Predicates are not yet included.
 help:
 
 ```text
+
 bind-redact.pl
 
 usage: bind-redact.pl - Redact or obfuscate bind values in Oracle 10046 trace files
 
-   bind-redact.pl filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
+   bind-redact.pl --tracefile filename  <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions> 
+      <--redact-sql> <--redact-sql-string>
 
    Defaults: 
    The source file will be over-written
@@ -280,12 +282,21 @@ usage: bind-redact.pl - Redact or obfuscate bind values in Oracle 10046 trace fi
                              These can still be valuable for analysis when grouping on bind values is desired
                              Otherwise the value will simply be 'Redacted'
 
+   --redact-sql              Redact anything found in hard coded in single quotes in a SQL statement
+                             This is the default.
+
+   --redact-sql-string       The phrase used to redact hard coding found in SQL. Default is 'HC-Redacted'
+
+
+   Options that are a binary on/off switch, such as --redact-sql, can be negatet with 'no'
+   eg. bind-redact.pl ... --noredact-sql
+  
 examples here:
 
    bind-redact.pl --tracefile DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
 
-```
 
+```
 
 #### Results
 
