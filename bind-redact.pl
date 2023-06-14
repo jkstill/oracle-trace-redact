@@ -30,7 +30,9 @@ my $quoted=0;
 my $help=0;
 my $traceFile;
 my $userBkupExtension='';
-my $bkupExtension='.orig';
+my $tempExtension='.orig';  # required for tmp
+my $redactSQL=1;
+my $redactSQLPhrase="HC-Redacted";  # Hard Coding Redacted
 
 
 GetOptions (
@@ -39,6 +41,8 @@ GetOptions (
 	"preserve-numerics!" => \$preserveNumerics,
 	"preserve-dates!" => \$preserveDates,
 	"obfuscate-redactions!" => \$useObfuscatedRedactions,
+	"redact-sql!" => \$redactSQL,
+	"redact-sql-string=s" => \$redactSQLPhrase,
 	"h|help!" => \$help,
 ) or die usage(1);
 
@@ -51,11 +55,11 @@ die "cannot write filename\n" unless -w $traceFile;
 
 print $traceFile . "\n";
 
-# setup the trace file to be like using -i
+# setup the trace file to be like using -i - it is overwritten unless --backup-extension '.bkup' is used
 
 # determine the extension to use, and whether the backup should be kept
 # default is to not keep backup
-$bkupExtension = $userBkupExtension ? $userBkupExtension : $bkupExtension;
+my $bkupExtension = $userBkupExtension ? $userBkupExtension : $tempExtension;
 my $keepBackup = $userBkupExtension ? 1 : 0;
 my $tempFile=$traceFile.$bkupExtension;
 
@@ -69,7 +73,6 @@ my $dstFH = IO::File->new();
 
 $srcFH->open($traceFile,'<');
 $dstFH->open($tempFile,'>');
-
 
 # bind values will not be altered for numerics, or dates/timestamps 
 # when preserve-numerics or preserve-dates is set, even if obfuscate-redactions is used
@@ -93,7 +96,7 @@ my %obfuscatedCounters = (
 sub isDate($$);
 sub isTimestamp($$);
 sub getObfuscatedRedaction($$);
-sub redactSQL($);
+sub redactSQL($$);
 
 while (my $line = <$srcFH>) {
 
@@ -109,10 +112,6 @@ while (my $line = <$srcFH>) {
 		$dstFH->write($line);
 		next;
 	}
-
-	#chomp $line;
-	
-	#=cut
 
 	# the line after PARSING is SQL or PL/SQL
 	# end of SQL marked by 'END OF STMT'
@@ -130,9 +129,13 @@ while (my $line = <$srcFH>) {
 		if ($line =~ /^END OF STMT/) {
 				$SQLBlock=0;
 				#print "SQL: $SQL\n";
-				my $redactedSQL = redactSQL($SQL);
+				if ($redactSQL) {
+					my $redactedSQL = redactSQL($SQL,$redactSQLPhrase);
+					$dstFH->write("$redactedSQL\n");
+				} else {
+					$dstFH->write("$SQL\n");
+				}
 				#print "SQL: $redactedSQL\n";
-				$dstFH->write("$redactedSQL\n");
 				$dstFH->write($line);
 			} else {
 				#$SQLBlock=1;
@@ -142,7 +145,6 @@ while (my $line = <$srcFH>) {
 		next;
 	}
 
-	#=cut
 
 	# bind value line
 	if ( $line =~ /^\s+value=["]{0,1}.*["]{0,1}$/ ) {
@@ -246,15 +248,38 @@ if ($keepBackup) {
 ######################################################
 
 
-sub redactSQL($) {
-	my ($SQL) =  @_;
-	print "redactSQL: $SQL - EOS\n";
+sub redactSQL($$) {
+	my ($SQL,$redactPhrase) =  @_;
 
-	print "Checking SQL\n";
-	while ($SQL =~ /'[.]+'/) {
-		print "\tmatch: $1\n";
+	#print "==========================================\n";
+	#print "redactSQL: $SQL - EOS\n";
+	#print "Checking SQL\n";
+
+	my $redactedSQL = $SQL;
+	my ($watchdog,$watchdogThreshold) = (0,10000);
+
+	if ($SQL =~ /('[[:alnum:]_\.\,	 -]+')/ms) { # tb + space
+		#print "\t initial match: $1\n";
+		# change all tabs to 8 spaces - strictly for comparing input to output in vi
+
+		while ($SQL =~ /('[[:alnum:]_\.\,	 -]+')/gm) {
+
+			#warn "\tmatch: $1\n" if $1;
+			#warn "\tWord is $1, ends at position ", pos $SQL, "\n";	
+
+			eval {
+				substr($redactedSQL,(pos $SQL) - length($1),length($1)) = q{'} . substr($redactPhrase x 100, 0, length($1)-2) . q{'};
+			};
+
+			if ($@) {
+				die "redactSQL() error - SQL: $redactedSQL\n";
+			}
+
+			# in case of endless loop
+			die "watchdog threshold $watchdog\n" if ++$watchdog >= $watchdogThreshold;
+		}
 	}
-	return $SQL;
+	return $redactedSQL;
 }
 
 
@@ -351,7 +376,8 @@ $basename
 
 usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
 
-   $basename filename <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions>
+   $basename --tracefile filename  <--preserve-numerics> <--preserve-dates> <--obfuscate-redactions> \
+      <--redact-sql> <--redact-sql-string>
 
    Defaults: 
    The source file will be over-written
@@ -373,6 +399,15 @@ usage: $basename - Redact or obfuscate bind values in Oracle 10046 trace files
                              These can still be valuable for analysis when grouping on bind values is desired
                              Otherwise the value will simply be 'Redacted'
 
+   --redact-sql              Redact anything found in hard coded in single quotes in a SQL statement
+                             This is the default.
+
+   --redact-sql-string       The phrase used to redact hard coding found in SQL. Default is 'HC-Redacted'
+
+
+   Options that are a binary on/off switch, such as --redact-sql, can be negatet with 'no'
+   eg. $basename ... --noredact-sql
+  
 examples here:
 
    $basename --tracefile DWDB_ora_63389.trc --preserve-dates --obfuscate-redactions --backup-extension '.save'
