@@ -1,0 +1,103 @@
+#!/usr/bin/env perl
+
+use v5.14.1;
+use warnings;
+use FindBin ();
+use lib "$FindBin::RealBin/../lib";
+use Getopt::Long qw(GetOptionsFromArray :config no_auto_abbrev no_ignore_case);
+use Oracle::Trace::Redact;
+
+my %EXIT = (config => 1, io => 2, map => 3, parse => 4, restore => 6);
+
+sub usage { <<'USAGE' }
+Usage: oracle-trace-redact --map FILE [options]
+
+  --input FILE        input file; - or omitted means stdin
+  --output FILE       output file; - or omitted means stdout
+  --map FILE          mapping file (required); keep it on the server
+  --collection NAME   mapping collection (default: default)
+  --format FORMAT     auto, trace, alert or generic (default: auto)
+  --config FILE       JSON policy configuration
+  --redact CATEGORY   enable a category; repeatable
+  --preserve CATEGORY disable a category; repeatable
+  --strict            reject unresolved records (default)
+  --permissive        keep unresolved records, warn, and exit 5
+  --restore           put the original values back
+  --audit             look for residual candidates; writes no output
+  --stats             print statistics to stderr
+  --force             replace an existing output file
+  --help, --version
+
+Categories on by default: sql-literal comment bind bind-data hostname database
+  instance pdb service module action client-id memory-dump
+Off by default: numeric-literal numeric-bind path
+
+Exit status: 0 ok, 1 usage, 2 I/O, 3 mapping file, 4 parsing,
+  5 output or audit needs review, 6 restore failure
+USAGE
+
+sub fail { my ($code, $msg) = @_; print STDERR "oracle-trace-redact: $msg\n"; exit $code }
+
+my (%o, @redact, @preserve);
+{
+    local $SIG{__WARN__} = sub { print STDERR "oracle-trace-redact: $_[0]" };
+    GetOptionsFromArray(\@ARGV, \%o, qw(input=s output=s map=s collection=s format=s config=s
+        strict permissive restore audit stats force help version),
+        'redact=s' => \@redact, 'preserve=s' => \@preserve) or fail(1, 'see --help');
+}
+if ($o{help})    { print usage(); exit 0 }
+if ($o{version}) { print "oracle-trace-redact $Oracle::Trace::Redact::VERSION\n"; exit 0 }
+fail(1, 'unexpected argument; see --help')             if @ARGV;
+fail(1, '--map is required')                           unless defined $o{map};
+fail(1, '--strict and --permissive are contradictory') if $o{strict} && $o{permissive};
+fail(1, '--restore and --audit are contradictory')     if $o{restore} && $o{audit};
+
+my %set = map { $_ => 1 } @redact;
+for (@preserve) {
+    fail(1, "category '$_' is both redacted and preserved") if $set{$_};
+    $set{$_} = 0;
+}
+for (qw(input output)) { delete $o{$_} if defined $o{$_} && $o{$_} eq '-' }
+
+# Die instead of being killed, so that temporary files are removed.
+$SIG{$_} = sub { die "interrupted\n" } for qw(INT TERM HUP);
+$SIG{PIPE} = 'IGNORE';
+
+my $r;
+my $ok = eval {
+    my $redactor = Oracle::Trace::Redact->new(
+        map_file => $o{map}, strict => !$o{permissive}, policy => \%set,
+        (map { defined $o{$_} ? ($_ => $o{$_}) : () } qw(collection format config)),
+    );
+    my $in = defined $o{input} ? $redactor->_open_in($o{input}) : \*STDIN;
+    my %io = (input => $in, name => $o{input} // '-', output => \*STDOUT,
+              file => $o{output}, force => $o{force});
+    $r = $o{audit}   ? $redactor->audit_fh(input => $in)
+       : $o{restore} ? $redactor->restore_fh(%io)
+       :               $redactor->redact_fh(%io);
+    1;
+};
+if (!$ok) {
+    my $e = $@;
+    fail($EXIT{ $e->kind } // 2, $e->message) if ref $e && $e->can('kind');
+    fail(2, $e eq "interrupted\n" ? 'interrupted' : 'internal error: ' . $e);
+}
+
+my $say = sub { print STDERR "oracle-trace-redact: $_[0]\n" };
+my $residual = join ', ', map { "$_ $r->{residual}{$_}" } sort keys %{ $r->{residual} };
+if ($o{stats}) {
+    $say->("lines $r->{lines}");
+    $say->("replaced $_ $r->{replaced}{$_}") for sort keys %{ $r->{replaced} };
+    $say->("memory dump rows $r->{dump_rows}");
+}
+$say->("$r->{lookalikes} placeholder look-alikes in the input, listed in $o{map}.lookalikes.log")
+    if $r->{lookalikes};
+$say->("$r->{dump_rows} memory dump rows were blanked and cannot be restored")
+    if $o{restore} && $r->{dump_rows};
+$say->("possible residual names: $residual") if $residual;
+$say->("line $_->[0]: $_->[1]") for @{ $r->{locations} };
+if ($r->{unresolved}) {
+    $say->("REVIEW BEFORE TRANSFER: $r->{unresolved} unresolved records");
+    exit 5;
+}
+exit($o{audit} && $residual ? 5 : 0);
