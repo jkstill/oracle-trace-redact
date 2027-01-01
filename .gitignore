@@ -1,0 +1,8 @@
+
+alert-logs
+library
+oracle-tracefile-redact.md
+oracle-trace-redaction-spec.md
+trace
+!/t/
+!/.gitignore
