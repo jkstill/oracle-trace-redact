@@ -6,3 +6,10 @@ oracle-trace-redaction-spec.md
 trace
 !/t/
 !/.gitignore
+/Makefile
+/Makefile.old
+/MYMETA.*
+/blib/
+/pm_to_blib
+/Oracle-Trace-Redact-*
+/MANIFEST.bak

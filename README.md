@@ -13,7 +13,12 @@ before you send it anywhere.**
 
 ## Use
 
-No installation is needed; run it from the checkout.
+No installation is needed; run it from the checkout. To install it somewhere
+other than the Oracle home:
+
+    perl Makefile.PL INSTALL_BASE=$HOME/perl5
+    make && make test && make install
+    export PERL5LIB=$HOME/perl5/lib/perl5 PATH=$HOME/perl5/bin:$PATH
 
     mkdir -m 700 ~/maps
 
@@ -111,3 +116,15 @@ exceptions with a `kind` (config, io, map, parse, restore) and a `message`.
 ## Tests
 
     prove -j4 t
+
+## Building a distribution
+
+    perl Makefile.PL
+    make manifest       # adds new files; delete removed ones by hand
+    git diff MANIFEST   # check that nothing sensitive was added
+    make distcheck
+    make dist
+    make realclean
+
+The version number is in `lib/Oracle/Trace/Redact.pm`. `MANIFEST.SKIP` keeps
+traces, logs, JSON maps and the local reference directories out.

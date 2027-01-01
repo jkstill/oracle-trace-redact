@@ -1,0 +1,23 @@
+# Sensitive or local material: must never reach a distribution
+^trace/
+^alert-logs/
+^library/
+^oracle-trace-redaction-spec\.md$
+^oracle-tracefile-redact\.md$
+\.tr[cm]$
+\.log$
+\.json$
+\.lock$
+# Version control, editors, tools
+^\.
+/\.
+~$
+\.bak$
+\.old$
+\.tmp$
+# Build output
+^Makefile$
+^MYMETA\.
+^blib/
+^pm_to_blib$
+^Oracle-Trace-Redact-
