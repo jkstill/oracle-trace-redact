@@ -8,7 +8,7 @@ WriteMakefile(
     VERSION_FROM     => 'lib/Oracle/Trace/Redact.pm',
     ABSTRACT         => 'Reversible redaction of Oracle trace files and alert logs',
     AUTHOR           => 'Jared Still',
-    LICENSE          => 'perl_5',
+    LICENSE          => 'mit',
     MIN_PERL_VERSION => '5.014001',
     PREREQ_PM        => {
         'Errno'          => 0,

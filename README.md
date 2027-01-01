@@ -128,3 +128,7 @@ exceptions with a `kind` (config, io, map, parse, restore) and a `message`.
 
 The version number is in `lib/Oracle/Trace/Redact.pm`. `MANIFEST.SKIP` keeps
 traces, logs, JSON maps and the local reference directories out.
+
+## License
+
+MIT. See `LICENSE`.

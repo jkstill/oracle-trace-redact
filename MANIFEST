@@ -7,6 +7,7 @@ lib/Oracle/Trace/Redact/Parser.pm
 lib/Oracle/Trace/Redact/Policy.pm
 lib/Oracle/Trace/Redact/SQL.pm
 lib/Oracle/Trace/Redact/Store.pm
+LICENSE
 Makefile.PL
 MANIFEST
 MANIFEST.SKIP
