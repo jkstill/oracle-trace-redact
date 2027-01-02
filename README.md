@@ -92,7 +92,7 @@ remain. `--audit` lists the lines.
 - **Memory dumps cannot be restored.** Everything else restores byte for byte.
 - Kept, and possibly revealing: table, column, schema and tablespace names,
   optimizer hints, numbers, ASM disk group names, and database links in SQL.
-- IP addresses are kept. Use `ip-mask` for those.
+- IP addresses are kept. Use [ip-mask](https://github.com/jkstill/ip-mask) for those.
 - In alert logs, a name is recognised in prose only after it has been seen in a
   recognised position, and only if it contains a digit, dot or underscore
   (host names excepted). Double-quoted text is kept.
